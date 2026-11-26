@@ -59,24 +59,25 @@ function subscribe() {
 }
 
 /* ---------- Anmeldung der Familie ---------- */
+function famMail(name) { const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return slug ? slug + "@familie.lecker-schmecker.app" : ""; }
 function renderAuth(mode) {
   const reg = mode === "register";
-  screen(`<div class="card"><h2>${reg ? "Familie anlegen" : "Willkommen zurück"}</h2>
-    <p class="muted" style="margin:4px 0">${reg ? "Das Familienkonto legt ein Elternteil einmal an. Danach hat jede Person ein Profil mit PIN." : "Melde Dich mit dem Familienkonto an."}</p>
-    <label>E-Mail</label><input id="em" type="email" autocomplete="email">
-    <label>Passwort</label><input id="pw" type="password" autocomplete="${reg ? "new-password" : "current-password"}" minlength="8">
+  screen(`<div class="card"><h2>${reg ? "Eure Familie anlegen" : "Willkommen zurück"}</h2>
+    <p class="muted" style="margin:4px 0">${reg ? "Such einen Familiennamen und einen Code aus. Den braucht Ihr nur einmal pro Handy." : "Familienname und Code eingeben, das war's."}</p>
+    <label>Familienname</label><input id="fn" autocomplete="username" placeholder="z. B. Familie Meier">
+    <label>Familiencode (mind. 6 Zeichen)</label><input id="pw" type="text" autocomplete="off" autocapitalize="none" minlength="6">
     <p id="msg" class="err" style="margin:6px 0"></p>
-    <button id="go" style="width:100%">${reg ? "Familie anlegen" : "Anmelden"}</button></div>
-    <button class="ghost small" id="sw">${reg ? "Ich habe schon ein Konto" : "Neue Familie anlegen"}</button>`, false);
+    <button id="go" style="width:100%">${reg ? "Familie anlegen" : "Los"}</button></div>
+    <button class="ghost small" id="sw">${reg ? "Wir haben schon eine Familie" : "Neue Familie anlegen"}</button>`, false);
   $("#sw").onclick = () => renderAuth(reg ? "login" : "register");
   $("#go").onclick = async () => {
-    const email = $("#em").value.trim(), password = $("#pw").value;
-    if (!email || password.length < 8) { $("#msg").textContent = "Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen."; return; }
+    const email = famMail($("#fn").value.trim()), password = $("#pw").value.trim();
+    if (!email || password.length < 6) { $("#msg").textContent = "Bitte Familienname und einen Code mit mindestens 6 Zeichen."; return; }
     $("#go").disabled = true;
     const r = reg ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
     $("#go").disabled = false;
-    if (r.error) { $("#msg").textContent = r.error.message; return; }
-    if (reg && !r.data.session) { screen(`<div class="card"><h2>Fast geschafft</h2><p>Wir haben Dir eine E-Mail geschickt. Bestätige sie und melde Dich dann an.</p><button id="b">Zur Anmeldung</button></div>`, false); $("#b").onclick = () => renderAuth("login"); return; }
+    if (r.error) { $("#msg").textContent = /already|registered/i.test(r.error.message) ? "Diesen Familiennamen gibt es schon. Nimm einen anderen oder melde Dich an." : /invalid login/i.test(r.error.message) ? "Name oder Code stimmen nicht." : r.error.message; return; }
+    if (!r.data.session) { const l = await sb.auth.signInWithPassword({ email, password }); if (l.error) { $("#msg").textContent = l.error.message; return; } }
     init();
   };
 }
