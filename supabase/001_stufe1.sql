@@ -1,0 +1,4 @@
+-- Schema Stufe 1 (bereits im Projekt "Lecker Schmecker" angewendet). Zur Dokumentation.
+-- members, food_prefs, recipes, shopping_items; jede Zeile gehört einer Familie (family_id = auth.uid()).
+-- Zugriff nur für die eigene Familie (RLS). Realtime für shopping_items, food_prefs, recipes.
+-- Die vollständige Fassung steht in der Migration "lecker_schmecker_stufe1" im Supabase-Projekt.
